@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Take Screenshot</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      margin-top: 50px;
+    }
+    button {
+      padding: 10px 20px;
+      font-size: 16px;
+      margin: 5px;
+      cursor: pointer;
+    }
+    canvas {
+      margin-top: 20px;
+      border: 1px solid #ccc;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <h2>Take Screenshot of Any Window/Tab</h2>
+  <p>Click "Capture Screen" and select the window or tab you want to capture.</p>
+
+  <button id="captureBtn">📸 Capture Screen</button>
+  <button id="copyBtn" disabled>📋 Copy to Clipboard</button>
+  <button id="saveBtn" disabled>💾 Download</button>
+
+  <canvas id="canvas"></canvas>
+
+  <script>
+    const captureBtn = document.getElementById("captureBtn");
+    const copyBtn = document.getElementById("copyBtn");
+    const saveBtn = document.getElementById("saveBtn");
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    let screenshotData;
+
+    // Capture screen
+    captureBtn.onclick = async () => {
+      try {
+        const stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+        const track = stream.getVideoTracks()[0];
+        const image = new ImageCapture(track);
+        const bitmap = await image.grabFrame();
+        track.stop();
+
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        ctx.drawImage(bitmap, 0, 0);
+        canvas.style.display = "block";
+
+        screenshotData = canvas.toDataURL("image/png");
+
+        copyBtn.disabled = false;
+        saveBtn.disabled = false;
+      } catch (err) {
+        alert("Screenshot cancelled or failed: " + err);
+      }
+    };
+
+    // Copy screenshot to clipboard
+    copyBtn.onclick = async () => {
+      try {
+        const blob = await (await fetch(screenshotData)).blob();
+        await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]);
+        alert("Screenshot copied to clipboard!");
+      } catch (err) {
+        alert("Failed to copy: " + err);
+      }
+    };
+
+    // Download screenshot as PNG
+    saveBtn.onclick = () => {
+      const link = document.createElement("a");
+      link.href = screenshotData;
+      link.download = `screenshot_${Date.now()}.png`;
+      link.click();
+    };
+  </script>
+</body>
+</html>

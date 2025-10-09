@@ -23,6 +23,21 @@
       display: none;
       max-width: 100%;
     }
+
+    /* Overlay modal */
+    #overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.7);
+      color: white;
+      font-size: 18px;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+      text-align: center;
+      padding: 20px;
+    }
   </style>
 </head>
 <body>
@@ -35,17 +50,23 @@
 
   <canvas id="canvas"></canvas>
 
+  <!-- Overlay modal -->
+  <div id="overlay">🔒 Please select the screen or window in the browser popup that just appeared...</div>
+
   <script>
     const captureBtn = document.getElementById("captureBtn");
     const copyBtn = document.getElementById("copyBtn");
     const saveBtn = document.getElementById("saveBtn");
     const canvas = document.getElementById("canvas");
+    const overlay = document.getElementById("overlay");
     const ctx = canvas.getContext("2d");
 
     let screenshotData;
 
     // Capture screen
     captureBtn.onclick = async () => {
+      overlay.style.display = "flex"; // show modal
+
       try {
         const stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
         const track = stream.getVideoTracks()[0];
@@ -64,6 +85,8 @@
         saveBtn.disabled = false;
       } catch (err) {
         alert("Screenshot cancelled or failed: " + err);
+      } finally {
+        overlay.style.display = "none"; // hide modal
       }
     };
 
@@ -82,4 +105,9 @@
     saveBtn.onclick = () => {
       const link = document.createElement("a");
       link.href = screenshotData;
-      link.download = `screenshot_${Date.now()}.png`; // fixed_
+      link.download = `screenshot_${Date.now()}.png`;
+      link.click();
+    };
+  </script>
+</body>
+</html>

@@ -2,39 +2,50 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Capture Screenshot (Same Tab)</title>
+  <title>Take Screenshot</title>
   <style>
-    body { font-family: Arial; text-align: center; margin-top: 50px; }
-    button { padding: 10px 20px; margin: 5px; cursor: pointer; }
-    #overlay {
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      margin-top: 50px;
+    }
+
+    button {
+      padding: 10px 20px;
+      font-size: 16px;
+      margin: 5px;
+      cursor: pointer;
+    }
+
+    canvas {
+      margin-top: 20px;
+      border: 1px solid #ccc;
       display: none;
-      position: fixed;
-      top: 0; left: 0; right: 0; bottom: 0;
-      background: rgba(0,0,0,0.7);
-      color: white;
-      font-size: 18px;
-      justify-content: center;
-      align-items: center;
-      z-index: 9999;
+      max-width: 100%;
     }
   </style>
 </head>
 <body>
-  <h2>Take Screenshot</h2>
-  <button id="captureBtn">📸 Capture Screen</button>
-  <canvas id="canvas" style="display:none;border:1px solid #ccc;margin-top:20px;"></canvas>
+  <h2>Take Screenshot of Any Window/Tab</h2>
+  <p>Click "Capture Screen" and select the window or tab you want to capture.</p>
 
-  <div id="overlay">🔒 Please allow screen capture from the popup prompt…</div>
+  <button id="captureBtn">📸 Capture Screen</button>
+  <button id="copyBtn" disabled>📋 Copy to Clipboard</button>
+  <button id="saveBtn" disabled>💾 Download</button>
+
+  <canvas id="canvas"></canvas>
 
   <script>
-    const btn = document.getElementById("captureBtn");
-    const overlay = document.getElementById("overlay");
+    const captureBtn = document.getElementById("captureBtn");
+    const copyBtn = document.getElementById("copyBtn");
+    const saveBtn = document.getElementById("saveBtn");
     const canvas = document.getElementById("canvas");
     const ctx = canvas.getContext("2d");
 
-    btn.onclick = async () => {
-      overlay.style.display = "flex"; // show modal
+    let screenshotData;
 
+    // Capture screen
+    captureBtn.onclick = async () => {
       try {
         const stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
         const track = stream.getVideoTracks()[0];
@@ -46,13 +57,29 @@
         canvas.height = bitmap.height;
         ctx.drawImage(bitmap, 0, 0);
         canvas.style.display = "block";
+
+        screenshotData = canvas.toDataURL("image/png");
+
+        copyBtn.disabled = false;
+        saveBtn.disabled = false;
       } catch (err) {
-        alert("Screen capture failed or cancelled: " + err);
-      } finally {
-        overlay.style.display = "none"; // hide modal
+        alert("Screenshot cancelled or failed: " + err);
       }
     };
-  </script>
-</body>
-</html>
 
+    // Copy screenshot to clipboard
+    copyBtn.onclick = async () => {
+      try {
+        const blob = await (await fetch(screenshotData)).blob();
+        await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]);
+        alert("Screenshot copied to clipboard!");
+      } catch (err) {
+        alert("Failed to copy: " + err);
+      }
+    };
+
+    // Download screenshot as PNG
+    saveBtn.onclick = () => {
+      const link = document.createElement("a");
+      link.href = screenshotData;
+      link.download = `screenshot_${Date.now()}.png`; // fixed_
